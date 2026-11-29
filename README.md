@@ -1,59 +1,62 @@
 # M3EKit for SwiftUI
 
-**Material 3 Expressive for native Apple apps.** It uses the same SwiftUI implementation as the
-[`react-native-m3ekit`](https://github.com/m3ekit/react-native-m3ekit) iOS module, without React Native. It includes a line-by-line
-Swift port of `androidx.graphics.shapes` (RoundedPolygon, Morph), all 35 `MaterialShapes`, and the
-M3E spring motion tokens.
+**A standalone SwiftUI package for Material 3 Expressive.** Build native Apple apps with expressive controls, 35
+morphing shapes, spring motion, and color themes generated from a seed. M3EKit is written in Swift and has no package
+dependencies.
 
-Supports iOS 16.4+, macOS 13.3+ and visionOS 1+. Has no dependencies.
+Supports iOS and iPadOS 16.4+, macOS 13.3+, and visionOS 1.0+. Requires Swift 5.9 or newer.
 
-> **M3EKit** ships for [SwiftUI](https://github.com/m3ekit/m3ekit-swift), [React Native](https://github.com/m3ekit/react-native-m3ekit) and [Flutter](https://github.com/m3ekit/m3ekit-flutter) (which also covers Windows, Linux and web). Docs: [m3ekit.dev](https://m3ekit.dev).
+This is the first M3EKit release. The upcoming React Native package will build on its component design, shapes, and tokens.
+
+[SwiftUI documentation](https://m3ekit.eqvilabs.com/docs/swiftui) · [Component library](https://m3ekit.eqvilabs.com/components)
 
 ![M3EKit Gallery](.github/assets/hero.png)
 
 
 ## Install
 
-Xcode: **File ▸ Add Package Dependencies…** and enter the repository URL. Or in `Package.swift`:
+In Xcode, choose **File ▸ Add Package Dependencies…**, enter `https://github.com/EqviLabs/m3ekit-swift.git`, and add the
+`M3EKit` product to your app target.
+
+For a Swift package, add the dependency and its product in `Package.swift`. Replace `App` with your target name.
 
 ```swift
-.package(url: "https://github.com/m3ekit/m3ekit-swift", from: "0.1.0"),
-// target:
-.product(name: "M3EKit", package: "m3ekit-swift"),
+dependencies: [
+  .package(url: "https://github.com/EqviLabs/m3ekit-swift.git", from: "0.1.0"),
+],
+targets: [
+  .target(name: "App", dependencies: [.product(name: "M3EKit", package: "m3ekit-swift")]),
+]
 ```
 
 
-## Use
+## Quick start
 
 ```swift
+import SwiftUI
 import M3EKit
 
 struct ContentView: View {
-  @State private var bold = false
-  @State private var range: Set<Int> = [0]
-  @State private var fabOpen = false
+  @State private var shape: M3EShape = .cookie9Sided
 
   var body: some View {
-    VStack(spacing: 16) {
-      M3EButton("Continue", icon: "arrow_forward", size: .medium) { next() }
-      M3EToggleButton("Bold", icon: "format_bold", isOn: $bold)
-      M3EIconButton("star", variant: .filled) { favorite() }
-      M3EButtonGroup(items: [.init("Day"), .init("Week"), .init("Month")], selection: $range)
-      M3ESplitButton("Send", menuItems: [.init("Schedule send", icon: "schedule") { schedule() }]) { send() }
-      M3ELoadingIndicator()
+    VStack(spacing: 24) {
+      M3EMaterialShape(shape)
+        .frame(width: 96, height: 96)
+
+      M3EButton("Morph shape", icon: "refresh") {
+        shape = shape == .flower ? .cookie9Sided : .flower
+      }
+
       M3ELinearWavyProgressIndicator(progress: 0.6)
-      M3EMaterialShape(bold ? .cookie9Sided : .circle).frame(width: 64)
     }
-    .overlay(alignment: .bottomTrailing) {
-      M3EFabMenu(isExpanded: $fabOpen, items: [
-        .init("Reply", icon: "send") { reply() },
-        .init("Share", icon: "share") { share() },
-      ])
-      .padding()
-    }
+    .padding(24)
+    .m3eTheme(seed: 0x6750A4)
   }
 }
 ```
+
+## Components
 
 | Component | Types |
 | --- | --- |
@@ -80,15 +83,14 @@ Use `.disabled(true)` to disable any control.
 
 ### Theming
 
-One line, from a seed color (identical to `createTheme({ seedColor })` in the RN package):
+Generate a theme from a seed color.
 
 ```swift
 ContentView().m3eTheme(seed: 0x006A6A, variant: .expressive)   // light + dark, follows the system
 let theme = M3ETheme(seed: 0x006A6A, dark: true, variant: .vibrant, contrast: 0.5)
 ```
 
-The seed schemes come from a Swift port of Material Color Utilities (2025 spec, all nine variants, contrast
-levels); tests check it role-for-role against the JS library.
+The Swift port of Material Color Utilities supports nine scheme variants and adjustable contrast.
 
 
 Without a theme, components use the M3 baseline palette and follow system light/dark.
@@ -105,7 +107,6 @@ ContentView().m3eTheme(light: brand, dark: brandDark)   // or .m3eTheme(brand) f
 ```
 
 - **Material Theme Builder:** `try M3ETheme.fromThemeBuilder(jsonData, dark: false)` reads an exported JSON file.
-- **Shared with React Native:** `M3ETheme.from(json:)` reads the object returned by `createTheme()` in `react-native-m3ekit`.
 - **Icons:** pass an SF Symbol / Material name, or `"asset:Name"` for an asset-catalog image.
 - **Dynamic Type:** M3E text scales with the user's text size; turn it off for a subtree with `.m3eFontScaling(false)`.
 - **Your own views:** read tokens with `@Environment(\.m3eTheme) var theme` (`theme.colors.surface`,
@@ -152,12 +153,11 @@ Measured with release builds of the macOS gallery app (Apple silicon):
 ```bash
 swift build
 swift test                                   # unit + off-screen render tests
+mkdir -p /tmp/m3e
 M3E_SNAPSHOT_DIR=/tmp/m3e swift test         # also writes gallery PNGs (light + dark)
-xcodebuild -scheme M3EKit -destination 'generic/platform=iOS Simulator' build
 ```
 
-`Theme/BaselineColors.swift` is generated. Edit the tokens in `react-native/src/tokens/baseline.ts`,
-then run `npm run gen:tokens` in `react-native/`. That one command updates both packages.
+To try the package on iOS or visionOS, add this checkout as a local package in an Xcode app and select a simulator.
 
 ## License
 
